@@ -1,8 +1,10 @@
-# Cuisine Evolution: Copy-Mutate Models
+# Darwin's Kitchen
+
+### Cuisine Evolution: Copy-Mutate Models
 
 This project simulates how a cuisine **evolves over time** using **copy-mutate models**. New recipes are created by copying an existing recipe and mutating its ingredients. The simulated cuisines are compared against a real cuisine of 9,987 food.com recipes and 7,337 ingredients. Three models of increasing realism test what it takes to reproduce the real recipe-size distribution and the heavy-tailed ingredient popularity (frequency–rank) curve.
 
-> Course project: Computational Gastronomy (CGAS), Assignment 3 (Group 54). Uses the dataset from [Assignment 1](https://github.com/Niischay7/recipe-scraping-ingredient-ner).
+> Course project: Computational Gastronomy (CGAS), Assignment 3 (Group 54). Uses the dataset from [PantryParser](https://github.com/Niischay7/PantryParser).
 
 ## The models
 
