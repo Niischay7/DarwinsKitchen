@@ -1,71 +1,68 @@
-# Computational Gastronomy — Coding Assignment 3 (Group 54)
+# Cuisine Evolution: Copy-Mutate Models
 
-Copy-mutate models of cuisine evolution, run on the recipe data built in Assignment 1.
+This project simulates how a cuisine **evolves over time** using **copy-mutate models**. New recipes are created by copying an existing recipe and mutating its ingredients. The simulated cuisines are compared against a real cuisine of 9,987 food.com recipes and 7,337 ingredients. Three models of increasing realism test what it takes to reproduce the real recipe-size distribution and the heavy-tailed ingredient popularity (frequency–rank) curve.
 
-## Files
+> Course project: Computational Gastronomy (CGAS), Assignment 3 (Group 54). Uses the dataset from [Assignment 1](https://github.com/Niischay7/recipe-scraping-ingredient-ner).
 
-| Question | Notebook (code + outputs) | Results folder |
-|---|---|---|
-| Q1 — copy-mutate (modification) | `Q1.ipynb` | `results/Q1/` |
-| Q2 — + addition & deletion | `Q2.ipynb` | `results/Q2/` |
-| Q3 — + popularity-based fitness | `Q3.ipynb` | `results/Q3/` |
+## The models
 
-Each `results/Qn/` folder holds:
+All three models share one evolution engine. It starts with 300 primordial recipes and an initial *Kitchen Basket* of 220 ingredients drawn from the *Nature Basket* of 7,337. Each epoch adds one new ingredient to the Kitchen Basket and new recipes are created by copy-mutate, for 7,117 epochs in total. Each model runs **10 independent instances** with fixed seeds.
 
-* `figures/Qn_real_cuisine_statistics.png`: recipe-size distribution and frequency-rank of the real data.
-* `figures/Qn_instance01_statistics.png`: one evolved cuisine against the real one, plus cuisine growth and the KB/N_R ratio.
-* `figures/Qn_instance01_epoch_evolution.png`: recipe-size and frequency-rank distributions at successive epochs.
-* `figures/Qn_all_instances_statistics.png`: recipe-size distribution (mean ± s.d.) and normalised frequency-rank across 10 random instances.
-* `figures/Qn_instance01_popularity_drivers.png`: model frequency against KB entry epoch and against real popularity.
-* `data/`: every evolved cuisine, epoch histories, model parameters and summary tables. Q3 also has `Q3_ingredient_fitness.csv`, and `figures/Q3_comparison_Q1_Q2_Q3.png`.
-
-## Data (Assignment 1)
-
-`data/Q1c_recipe_ingredient_mapping.csv` is the (recipe_id, ingredient_name) mapping from Group 54's Assignment 1
-(10,000 Food.com recipes, 7,337 unique ingredients). After removing duplicate recipes there are 9,987 unique recipes;
-the mean recipe size is 8.61 (rounded s = 9), with sizes from 1 to 30.
-
-## Model parameters (derived from the data)
-
-| Parameter | Value |
+| Model | Mutation rule |
 |---|---|
-| Nature Basket \|NB\| | 7,337 ingredients |
-| Recipe size *s* (mean, rounded) | 9 |
-| Primordial recipes N_R0 | 300 |
-| KB-to-recipe ratio \|NB\|/N_R | 0.7347 (held constant) |
-| Initial Kitchen Basket K0 = round(0.7347 × 300) | 220 |
-| Epochs (one NB ingredient enters the KB per epoch) | 7,117 |
-| Recipes per epoch (N_R − N_R0)/epochs | 1.361, rounded to the nearest integer = 1 (applied cumulatively so the final cuisine has 9,987 recipes) |
-| Instances per model | 10 (seeds 2027–2036) |
-
-Because |NB|/N_R is about 0.73 for this dataset, keeping the ratio constant makes K0 (220) comparable to N_R0 (300), not much smaller.
+| **Q1: Modification** | Copy a parent recipe and replace one ingredient with a random Kitchen Basket ingredient. |
+| **Q2: + Addition / deletion** | Modify (p = 0.5), add (0.25) or delete (0.25) an ingredient; size bounded to 1–30. |
+| **Q3: + Fitness** | Each ingredient has a fitness equal to its real popularity. Replacements happen only when the new ingredient is fitter, additions are fitness-proportional, and deletions remove the less fit ingredient. |
 
 ## Key results (mean over 10 instances)
 
-| Model | Mean size | Size s.d. | Size TV distance | Zipf slope (top 100) | Freq-rank log-RMSE | ρ(freq, KB entry order) | ρ(freq, real popularity) |
-|---|---|---|---|---|---|---|---|
-| Q1 modification | 9.00 | 0.00 | 0.89 | −0.18 | 0.10 | −0.74 | 0.00 |
-| Q2 + add/delete | 9.04 | 1.31 | 0.46 | −0.20 | 0.18 | −0.69 | 0.00 |
-| Q3 + fitness | 9.06 | 1.32 | 0.46 | −0.27 | 0.34 | −0.40 | 0.63 |
-| Real data | 8.61 | 3.49 | 0 | −0.85 | 0 | — | — |
+| Model | Mean size | Size s.d. | Size TV distance ↓ | Zipf slope (top 100) | ρ(freq, real popularity) |
+|---|---|---|---|---|---|
+| Q1 modification | 9.00 | 0.00 | 0.89 | −0.18 | 0.00 |
+| Q2 + add/delete | 9.04 | 1.31 | 0.46 | −0.20 | 0.00 |
+| Q3 + fitness | 9.06 | 1.32 | 0.46 | −0.27 | **0.63** |
+| Real cuisine | 8.61 | 3.49 | 0 | −0.85 | — |
 
-Each notebook discusses these in its *Observations* section (numbers are computed from the run).
+**Takeaways**
+- Modification alone keeps every recipe at exactly *s* = 9, so the size distribution is a single spike.
+- Adding and deleting ingredients spreads the size distribution, which halves the TV distance.
+- Without fitness, an ingredient's popularity depends on **when it entered the kitchen** (ρ ≈ −0.7 with entry order) and not on what it is.
+- Fitness-based selection is the only rule that links model popularity to real popularity (ρ = 0.63) and steepens the Zipf slope. The real cuisine is still far more skewed than any of the models.
 
-## Interpretation choices
+### Model comparison
+![Q1 vs Q2 vs Q3](results/Q3/figures/Q3_comparison_Q1_Q2_Q3.png)
 
-* **Parent recipe (step 3).** Drawn from the whole evolving cuisine (`PARENT_POOL = 'current'`); set `'primordial'` to copy only from the t = 0 recipes.
-* **Recipes are sets.** A KB ingredient already in the recipe is never inserted.
-* **Q2 event probabilities.** Modification 0.5, addition 0.25, deletion 0.25. Recipe size is bounded by the real min/max (1–30).
-* **Q3 fitness.** f(i) = fraction of real recipes containing i. Replacement happens only if the KB ingredient is fitter. Additions are fitness-proportional, and deletion removes the less fit of two random ingredients.
+### Real cuisine statistics
+![Real cuisine](results/Q1/figures/Q1_real_cuisine_statistics.png)
 
-## Re-running
+### Fitness model: one evolved cuisine vs the real one
+![Q3 instance](results/Q3/figures/Q3_instance01_statistics.png)
 
-Python 3 with `numpy pandas scipy matplotlib jupyter`. Run Q1, then Q2, then Q3 (Q3's comparison reads the Q1 and Q2 results):
+### Evolution across epochs (fitness model)
+![Q3 epochs](results/Q3/figures/Q3_instance01_epoch_evolution.png)
+
+### What decides which ingredients become popular?
+| Modification only (Q1) | With fitness (Q3) |
+|---|---|
+| ![](results/Q1/figures/Q1_instance01_popularity_drivers.png) | ![](results/Q3/figures/Q3_instance01_popularity_drivers.png) |
+
+## Repository layout
 
 ```
+Q1.ipynb  Q2.ipynb  Q3.ipynb      one notebook per model (code + outputs + observations)
+data/                             (recipe_id, ingredient) mapping from Assignment 1
+results/Qn/figures/               plots for each model
+results/Qn/data/                  every evolved cuisine, epoch histories, parameters, summaries
+DETAILS.md                        full parameter table, interpretation choices, re-run notes
+```
+
+## Running it
+
+```bash
+pip install numpy pandas scipy matplotlib jupyter
 jupyter nbconvert --to notebook --execute --inplace Q1.ipynb
 jupyter nbconvert --to notebook --execute --inplace Q2.ipynb
-jupyter nbconvert --to notebook --execute --inplace Q3.ipynb
+jupyter nbconvert --to notebook --execute --inplace Q3.ipynb   # reads Q1/Q2 results for the comparison
 ```
 
-Runs are reproducible: fixed seeds.
+**Tech:** Python · NumPy · pandas · SciPy · matplotlib
