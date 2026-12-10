@@ -1,0 +1,14 @@
+,value
+Cuisine,Assignment-1 recipes
+Unique recipes N_R,9987
+Nature Basket size |NB|,7337
+Mean recipe size (real),8.613
+Recipe size s (rounded),9
+Min / max recipe size (real),1 / 30
+KB-to-recipe ratio |NB|/N_R,0.7347
+Primordial recipes N_R0,300
+Initial Kitchen Basket K0,220
+Number of epochs,7117
+Recipes per epoch (N_R - N_R0)/epochs,1.361
+Final recipes (model),9987
+"Possible unique primordial recipes C(K0, s)","2,818,651,865,383,860"
